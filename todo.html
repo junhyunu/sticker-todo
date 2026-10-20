@@ -31,7 +31,8 @@
     --surface: var(--color-paper-white);
     --ink: var(--color-carbon);
     --ink-muted: #4a4a4a;
-    --line: var(--color-carbon);
+    --line: var(--color-carbon);        /* 카드·버튼·입력창 테두리 */
+    --line-strong: var(--color-carbon); /* 체크박스 등 눌러야 하는 곳 */
     --mist: var(--color-soft-mist);
     --cta-bg: var(--color-carbon);
     --cta-ink: var(--color-paper-white);
@@ -53,7 +54,8 @@
       --surface: #1a2030;
       --ink: #f4f4f4;
       --ink-muted: #b5b9c4;
-      --line: #f4f4f4;
+      --line: #323a4e;
+      --line-strong: #69728a;
       --mist: #2a3142;
       --cta-bg: #f4f4f4;
       --cta-ink: #000000;
@@ -65,7 +67,8 @@
     --surface: #1a2030;
     --ink: #f4f4f4;
     --ink-muted: #b5b9c4;
-    --line: #f4f4f4;
+    --line: #323a4e;
+    --line-strong: #69728a;
     --mist: #2a3142;
     --cta-bg: #f4f4f4;
     --cta-ink: #000000;
@@ -197,7 +200,7 @@
   .suggest::-webkit-scrollbar { display: none; }
   .suggest button {
     flex: none;
-    border: 1px dashed var(--line);
+    border: 1px dashed var(--line-strong);
     background: transparent;
     border-radius: var(--radius-pill);
     padding: 8px 12px; min-height: 36px;
@@ -239,7 +242,7 @@
   .check {
     flex: none;
     width: 36px; height: 36px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-strong);
     border-radius: 12px;
     background: var(--surface);
     display: grid; place-items: center;
@@ -272,7 +275,7 @@
 
   .empty {
     text-align: center;
-    border: 1px dashed var(--line);
+    border: 1px dashed var(--line-strong);
     border-radius: var(--radius-card-lg);
     padding: 40px 16px;
     color: var(--ink-muted);
@@ -314,7 +317,7 @@
     transform: rotate(45deg); pointer-events: none;
   }
   .pill-select select option { color: #000; }
-  .pill-select:focus-within { outline: 2px solid var(--line); outline-offset: 2px; }
+  .pill-select:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
 
   .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
   .cal-dow { text-align: center; font-size: 12px; font-weight: 700; letter-spacing: 0.032em; color: var(--ink-muted); padding-bottom: 4px; }
@@ -331,7 +334,7 @@
   }
   .day:active { transform: scale(0.9); }
   .day.blank { visibility: hidden; }
-  .day.today { border: 2px solid var(--line); }
+  .day.today { border: 2px solid var(--ink); }
   .day.st-done, .day.st-partial, .day.st-added { color: var(--color-carbon); border: 1px solid var(--color-carbon); }
   .day.st-added { color: var(--color-paper-white); }
   .day.st-done { background: var(--day-done); }
