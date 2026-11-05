@@ -1,4 +1,4 @@
-# Sticker Todo
+# to(day)do
 
 Slush 디자인 시스템 스타일의 할 일 목록 앱입니다.
 
