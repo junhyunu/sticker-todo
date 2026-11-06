@@ -1,0 +1,6 @@
+node_modules
+dist
+.granite
+*.ait
+index.html
+src/app.generated.js

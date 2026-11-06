@@ -1,0 +1,21 @@
+{
+  "name": "todaydo-toss",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "dependencies": {
+    "@apps-in-toss/web-framework": "^3.10.0",
+    "@fontsource/bowlby-one": "^5.3.0",
+    "@fontsource/inter": "^5.3.0"
+  },
+  "devDependencies": {
+    "vite": "^8.3.6",
+    "@apps-in-toss/devtools": "^3.10.0"
+  },
+  "scripts": {
+    "prepare:html": "node scripts/prepare.mjs",
+    "dev": "npm run prepare:html && vite",
+    "build": "npm run prepare:html && vite build && ait build",
+    "deploy": "ait deploy"
+  }
+}
