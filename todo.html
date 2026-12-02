@@ -262,6 +262,16 @@
     cursor: pointer;
   }
   li.done .text { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--ink-muted); }
+  /* 지난날에서 넘어온 할 일 표시 */
+  .from {
+    flex: none;
+    background: var(--mist);
+    color: var(--ink-muted);
+    border-radius: var(--radius-pill);
+    padding: 4px 9px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
 
   .del {
     flex: none;
@@ -487,6 +497,7 @@
   const todayKey = () => dayKey(Date.now());
   // 메인 목록은 오늘 추가한 일만 — 지난날 기록은 달력에서만 보임
   const isToday = (t) => dayKey(t.createdAt) === todayKey();
+  const yesterdayKey = () => { const d = new Date(); return dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1)); };
 
   // ---- 테마 ----
   const mql = window.matchMedia('(prefers-color-scheme: dark)');
@@ -549,6 +560,37 @@
     commit();
   }
 
+  // ---- 못 한 일 넘기기 ----
+  // 날짜가 바뀌면 할 일이 있었던 마지막 날의 못 한 일을 오늘 할 일로 복사한다.
+  // 원래 항목은 그날 기록으로 남기고 carriedTo로 표시해 두 번 복사하지 않는다.
+  function carryOver() {
+    const tk = todayKey();
+    let lastKey = '';
+    for (const t of todos) {
+      const k = dayKey(t.createdAt);
+      if (k < tk && k > lastKey) lastKey = k;
+    }
+    if (!lastKey) return false;
+    const sources = todos.filter(t => dayKey(t.createdAt) === lastKey && !t.done && !t.carriedTo);
+    if (!sources.length) return false;
+    const activeToday = new Set(todos.filter(t => isToday(t) && !t.done).map(t => t.text));
+    const now = Date.now();
+    const copies = [];
+    for (const s of sources) {
+      s.carriedTo = tk;
+      if (activeToday.has(s.text)) continue;
+      activeToday.add(s.text);
+      copies.push({ id: uid(), text: s.text, done: false, createdAt: now, from: s.from || lastKey });
+    }
+    todos = [...copies, ...todos];
+    return true;
+  }
+  function fromLabel(key) {
+    if (key === yesterdayKey()) return '어제부터';
+    const [, m, d] = key.split('-').map(Number);
+    return m + '월 ' + d + '일부터';
+  }
+
   function toggle(id) {
     todos = todos.map(t => t.id === id ? { ...t, done: !t.done } : t);
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) {}
@@ -576,6 +618,12 @@
     text.textContent = t.text;
 
     li.append(check, text);
+    if (t.from) {
+      const from = document.createElement('span');
+      from.className = 'from';
+      from.textContent = fromLabel(t.from);
+      li.append(from);
+    }
     if (withDelete) {
       const del = document.createElement('button');
       del.type = 'button';
@@ -833,12 +881,23 @@
     ptrPull = 0;
   });
 
-  // 자정이 지난 뒤 다시 열면 오늘 기준으로 다시 그림
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) renderAll(); });
+  // 날짜가 바뀌었으면 못 한 일을 넘기고 오늘 기준으로 다시 그림
+  function refreshDay() {
+    if (carryOver()) commit(); else renderAll();
+  }
+  // 자정이 지난 뒤 다시 열면
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDay(); });
+  // 화면을 켜 둔 채 자정을 넘기면
+  function scheduleMidnight() {
+    const n = new Date();
+    const next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 1);
+    setTimeout(() => { refreshDay(); scheduleMidnight(); }, next - n);
+  }
 
   // ---- 시작 ----
   loadLocal();
-  renderAll();
+  refreshDay();
+  scheduleMidnight();
 
   // claude.ai에서 열면 계정 저장소에 연결 (어느 기기에서 열어도 같은 목록)
   (async () => {
@@ -852,6 +911,7 @@
       const apply = (data) => {
         todos = data.items.map(t => ({ ...t }));
         if (data.freq && typeof data.freq === 'object') freq = { ...data.freq };
+        if (carryOver()) { commit(); return; }
         saveLocal(); renderAll();
       };
       let first = true;
