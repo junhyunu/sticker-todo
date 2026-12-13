@@ -141,18 +141,16 @@
 
   /* 남은 일 · 완료 · 달력 ……… 테마 */
   .stats { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  /* 눌리는 버튼처럼 보이지 않게 텍스트만: 라벨은 흐리게, 숫자는 굵게 */
   .chip {
-    border: 1px solid var(--color-carbon);
-    border-radius: var(--radius-pill);
-    padding: 8px 14px;
-    min-height: 40px;
-    display: inline-flex; align-items: center;
-    font-weight: 700; font-size: 13px; letter-spacing: 0.032em;
-    color: var(--color-carbon);
+    display: inline-flex; align-items: baseline; gap: 5px;
+    line-height: 40px;
+    font-weight: 500; font-size: 14px;
+    color: var(--ink-muted);
     white-space: nowrap;
   }
-  .chip.lav { background: var(--color-lavender); }
-  .chip.sun { background: var(--color-sunburst); }
+  .chip b { font-size: 18px; font-weight: 700; color: var(--ink); }
+  .chip-sep { color: var(--ink-muted); opacity: .5; }
   .icon-btn {
     flex: none;
     width: 40px; height: 40px;
@@ -166,6 +164,7 @@
   .icon-btn:active { transform: scale(0.92); }
   .icon-btn svg { width: 20px; height: 20px; }
   .icon-btn[aria-pressed="true"] { background: var(--cta-bg); color: var(--cta-ink); border-color: var(--cta-bg); }
+  #calBtn { margin-left: 4px; } /* 숫자와 달력 버튼 사이 12px (gap 8 + 4) */
   #themeBtn { margin-left: auto; }
   /* 달력 열림: [달력 ✕] 알약 */
   #calBtn[aria-pressed="true"] { width: auto; border-radius: var(--radius-pill); padding: 0 12px; display: inline-flex; align-items: center; gap: 4px; }
@@ -309,9 +308,7 @@
   .pill-select {
     position: relative;
     display: inline-flex; align-items: center;
-    border: 1px solid var(--line);
     border-radius: var(--radius-pill);
-    background: var(--surface);
     min-height: 40px;
   }
   .pill-select select {
@@ -406,8 +403,9 @@
   </section>
 
   <div class="stats">
-    <span class="chip lav" id="leftChip">남은 일 0</span>
-    <span class="chip sun" id="doneChip">완료 0</span>
+    <span class="chip">남은 일 <b id="leftChip">0</b></span>
+    <span class="chip-sep" aria-hidden="true">·</span>
+    <span class="chip">완료 <b id="doneChip">0</b></span>
     <button type="button" class="icon-btn" id="calBtn" aria-pressed="false" aria-label="달력 보기"></button>
     <button type="button" class="icon-btn" id="themeBtn" aria-label="다크 모드로 바꾸기"></button>
   </div>
@@ -651,8 +649,8 @@
     const visible = todos.filter(isToday);
     const left = visible.filter(t => !t.done).length;
     const done = visible.length - left;
-    $('leftChip').textContent = '남은 일 ' + left;
-    $('doneChip').textContent = '완료 ' + done;
+    $('leftChip').textContent = left;
+    $('doneChip').textContent = done;
 
     const shown = visible.filter(t => filter === 'all' || (filter === 'done' ? t.done : !t.done));
     list.textContent = '';
@@ -793,9 +791,14 @@
       ul.append(emptyEl('Empty', '이 날 추가한 할 일이 없어요.'));
       return;
     }
-    const c1 = document.createElement('span'); c1.className = 'chip lav'; c1.textContent = '추가 ' + items.length;
-    const c2 = document.createElement('span'); c2.className = 'chip sun'; c2.textContent = '완료 ' + done;
-    sum.append(c1, c2);
+    const chip = (label, n) => {
+      const c = document.createElement('span'); c.className = 'chip';
+      const b = document.createElement('b'); b.textContent = n;
+      c.append(label + ' ', b);
+      return c;
+    };
+    const sep = document.createElement('span'); sep.className = 'chip-sep'; sep.setAttribute('aria-hidden', 'true'); sep.textContent = '·';
+    sum.append(chip('추가', items.length), sep, chip('완료', done));
     for (const t of items) ul.append(itemEl(t, false));
   }
   function openModal(key) {
