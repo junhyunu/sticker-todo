@@ -12,6 +12,9 @@ function swap(pattern, replacement, label) {
   html = next;
 }
 
+// 홈 화면 추가 안내 등 웹 버전에만 쓰는 부분 제거
+swap(/[ \t]*<!-- web-only:start -->[\s\S]*?<!-- web-only:end -->\n/g, '', '웹 전용 블록');
+
 // 라이트 모드 고정 (비게임 체크리스트 필수 항목)
 swap('<html lang="ko">', '<html lang="ko" data-theme="light">', 'html 태그');
 swap(/<script>\s*\/\/ 저장된 테마를[\s\S]*?<\/script>\n/, '', '테마 선적용 스크립트');
