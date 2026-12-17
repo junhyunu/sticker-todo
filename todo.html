@@ -233,7 +233,7 @@
   }
   .filters button[aria-pressed="true"] { background: var(--cta-bg); color: var(--cta-ink); border-color: var(--cta-bg); }
 
-  ul.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  ul.list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   li.item {
     display: flex; align-items: center; gap: 12px;
     background: var(--surface);
@@ -252,6 +252,7 @@
   li.item:nth-child(5n+5) .check[aria-checked="true"] { background: var(--color-electric-blue); }
 
   .check {
+    position: relative;
     flex: none;
     width: 36px; height: 36px;
     border: 1px solid var(--line-strong);
@@ -261,6 +262,7 @@
     cursor: pointer; padding: 0;
     transition: transform .12s ease;
   }
+  .check::after { content: ''; position: absolute; inset: -6px; } /* 눌리는 영역 48px */
   .check:active { transform: scale(0.9); }
   .check svg { width: 20px; height: 20px; opacity: 0; color: var(--color-carbon); }
   .check[aria-checked="true"] { border-color: var(--color-carbon); transform: rotate(-6deg); }
@@ -270,9 +272,12 @@
     flex: 1; min-width: 0;
     font-size: 16px; line-height: 1.39;
     overflow-wrap: anywhere;
-    cursor: pointer;
   }
-  li.done .text { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--ink-muted); }
+  button.text { align-self: stretch; border: 0; background: transparent; padding: 0; text-align: left; cursor: pointer; }
+  .title { display: block; }
+  .memo { display: block; margin-top: 2px; font-size: 14px; line-height: 1.5; color: var(--ink-muted); white-space: pre-wrap; }
+  button.text .memo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 목록에서는 한 줄 미리보기 */
+  li.done .title { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--ink-muted); }
   /* 지난날에서 넘어온 할 일 표시 */
   .from {
     flex: none;
@@ -400,6 +405,24 @@
   .modal-head h2 { margin: 0; flex: 1; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .modal-body { overflow-y: auto; padding: 0 16px 20px; }
   .modal-sum { display: flex; gap: 6px; margin-bottom: 12px; }
+
+  /* 메모 팝업: 키보드를 뺀 보이는 영역(--vv-*)의 가운데에 띄운다 */
+  #memoModal { top: var(--vv-top, 0px); bottom: var(--vv-bottom, 0px); margin: auto; height: fit-content; }
+  #memoModal, #memoModal .modal-inner { max-height: min(80dvh, 640px, calc(var(--vv-height, 100dvh) - 16px)); }
+  .modal-head h2 { min-width: 0; overflow-wrap: anywhere; }
+  #memoTitle { max-height: 84px; overflow-y: auto; }
+  #memoInput {
+    display: block; width: 100%; resize: none;
+    min-height: 120px; max-height: 240px; /* 약 4줄 ~ 9줄, 쓰는 만큼 늘어남 */
+    background: var(--surface); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px 12px; outline: 0;
+    font: inherit; font-size: 16px; line-height: 1.5;
+  }
+  #memoInput:focus { border-color: var(--line-strong); }
+  #memoInput::placeholder { color: var(--ink-muted); }
+  .memo-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+  .memo-count { padding-left: 4px; font-size: 13px; color: var(--ink-muted); }
 </style>
 <!-- web-only:start -->
 <style>
@@ -522,6 +545,24 @@
     <div class="modal-body">
       <div class="modal-sum" id="modalSum"></div>
       <ul class="list" id="modalList"></ul>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="memoModal" aria-labelledby="memoTitle">
+  <div class="modal-inner">
+    <div class="modal-head">
+      <h2 id="memoTitle"></h2>
+      <button type="button" class="icon-btn" id="memoClose" aria-label="닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <textarea id="memoInput" maxlength="500" placeholder="메모를 남겨보세요" aria-label="메모" autofocus></textarea>
+      <div class="memo-foot">
+        <span class="memo-count" id="memoCount"></span>
+        <button type="button" class="btn-cta" id="memoSave">메모 저장</button>
+      </div>
     </div>
   </div>
 </dialog>
@@ -661,7 +702,9 @@
       s.carriedTo = tk;
       if (activeToday.has(s.text)) continue;
       activeToday.add(s.text);
-      copies.push({ id: uid(), text: s.text, done: false, createdAt: now, from: s.from || lastKey });
+      const copy = { id: uid(), text: s.text, done: false, createdAt: now, from: s.from || lastKey };
+      if (s.memo) copy.memo = s.memo;
+      copies.push(copy);
     }
     todos = [...copies, ...todos];
     return true;
@@ -679,7 +722,8 @@
   }
 
   // ---- 항목 한 줄 ----
-  function itemEl(t, withDelete) {
+  // editable: 메인 목록(메모 쓰기·삭제 가능). 달력 기록에서는 메모를 읽기만 한다
+  function itemEl(t, editable) {
     const li = document.createElement('li');
     li.className = 'item' + (t.done ? ' done' : '');
     li.dataset.id = t.id;
@@ -693,10 +737,23 @@
     check.dataset.act = 'toggle';
     check.innerHTML = CHECK_SVG;
 
-    const text = document.createElement('span');
+    const text = document.createElement(editable ? 'button' : 'div');
     text.className = 'text';
-    text.dataset.act = 'toggle';
-    text.textContent = t.text;
+    if (editable) {
+      text.type = 'button';
+      text.dataset.act = 'memo';
+      text.setAttribute('aria-haspopup', 'dialog');
+    }
+    const title = document.createElement('span');
+    title.className = 'title';
+    title.textContent = t.text;
+    text.append(title);
+    if (t.memo) {
+      const memo = document.createElement('span');
+      memo.className = 'memo';
+      memo.textContent = editable ? t.memo.replace(/\s+/g, ' ') : t.memo;
+      text.append(memo);
+    }
 
     li.append(check, text);
     if (t.from) {
@@ -705,7 +762,7 @@
       from.textContent = fromLabel(t.from);
       li.append(from);
     }
-    if (withDelete) {
+    if (editable) {
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'del';
@@ -898,6 +955,75 @@
     if (actEl && li) toggle(li.dataset.id);
   });
 
+  // ---- 메모 팝업 ----
+  const memoModal = $('memoModal'), memoInput = $('memoInput');
+  let memoId = null;         // 메모를 쓰는 중인 할 일
+  let memoTimer = null;
+  function setMemo(value) {
+    value = value.trim();
+    const t = todos.find(t => t.id === memoId);
+    if (!t || (t.memo || '') === value) return false;
+    if (value) t.memo = value; else delete t.memo;
+    return true;
+  }
+  function paintMemoCount() { $('memoCount').textContent = memoInput.value.length + ' / 500'; }
+  function fitMemo() {
+    const y = memoInput.scrollTop;
+    memoInput.style.height = 'auto';
+    memoInput.style.height = memoInput.scrollHeight + 2 + 'px'; // 위아래 테두리 2px
+    memoInput.scrollTop = y;
+  }
+  const vv = window.visualViewport;
+  function placeMemo() {
+    if (!vv || !memoModal.open) return;
+    const bottom = document.documentElement.clientHeight - vv.offsetTop - vv.height;
+    memoModal.style.setProperty('--vv-top', vv.offsetTop + 'px');
+    memoModal.style.setProperty('--vv-bottom', Math.max(0, bottom) + 'px');
+    memoModal.style.setProperty('--vv-height', vv.height + 'px');
+  }
+  if (vv) {
+    vv.addEventListener('resize', placeMemo);
+    vv.addEventListener('scroll', placeMemo);
+  }
+  function openMemo(id) {
+    const t = todos.find(t => t.id === id);
+    if (!t) return;
+    memoId = id;
+    $('memoTitle').textContent = t.text;
+    memoInput.value = t.memo || '';
+    paintMemoCount();
+    memoModal.showModal();
+    placeMemo();
+    fitMemo();
+    memoInput.focus();
+    memoInput.setSelectionRange(memoInput.value.length, memoInput.value.length);
+  }
+  // 쓰는 도중 앱이 꺼져도 남도록 입력할 때마다 저장
+  memoInput.addEventListener('input', () => {
+    paintMemoCount();
+    fitMemo();
+    if (!setMemo(memoInput.value)) return;
+    saveLocal();
+    clearTimeout(memoTimer);
+    memoTimer = setTimeout(flushRemote, 600);
+  });
+  // 어떤 방법으로 닫아도 저장. close 이벤트는 늦게 올 수 있어 닫는 순간 바로 처리한다
+  function closeMemo() {
+    if (memoModal.open) memoModal.close();
+    if (memoId === null) return;
+    clearTimeout(memoTimer);
+    setMemo(memoInput.value);
+    const id = memoId;
+    memoId = null;
+    commit();
+    const row = [...list.children].find(li => li.dataset.id === id);
+    if (row) row.querySelector('.text').focus({ preventScroll: true });
+  }
+  $('memoSave').addEventListener('click', closeMemo);
+  $('memoClose').addEventListener('click', closeMemo);
+  memoModal.addEventListener('click', (e) => { if (e.target === memoModal) closeMemo(); });
+  memoModal.addEventListener('close', () => { if (!memoModal.open) closeMemo(); }); // Esc·뒤로 가기
+
   function renderAll() {
     renderList();
     renderSuggest();
@@ -920,6 +1046,7 @@
     if (!actEl || !li) return;
     const id = li.dataset.id;
     if (actEl.dataset.act === 'toggle') return toggle(id);
+    if (actEl.dataset.act === 'memo') return openMemo(id);
     if (actEl.dataset.act === 'delete') {
       todos = todos.filter(t => t.id !== id);
       commit();
@@ -943,7 +1070,7 @@
     ptr.classList.toggle('ready', p >= PTR_TRIGGER);
   }
   document.addEventListener('touchstart', (e) => {
-    if (window.scrollY > 0 || modal.open || e.touches.length > 1) { ptrStart = null; return; }
+    if (window.scrollY > 0 || modal.open || memoModal.open || e.touches.length > 1) { ptrStart = null; return; }
     ptrStart = e.touches[0].clientY;
     ptr.style.transition = 'none';
   }, { passive: true });
