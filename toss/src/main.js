@@ -1,6 +1,6 @@
 import '@fontsource/bowlby-one/latin-400.css';
-import '@fontsource/inter/latin-500.css';
-import '@fontsource/inter/latin-700.css';
+// 필요한 글자 묶음만 그때그때 불러온다
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import { User, Storage } from '@apps-in-toss/web-framework';
 import { store } from './store.js';
 

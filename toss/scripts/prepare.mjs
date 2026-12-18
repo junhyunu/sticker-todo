@@ -27,8 +27,9 @@ swap(
   'viewport',
 );
 
-// 구글 폰트 대신 번들에 포함한 글꼴 사용 (src/main.js)
+// 외부 글꼴(구글 폰트, Pretendard CDN) 대신 번들에 포함한 글꼴 사용 (src/main.js)
 swap(/<link[^>]*fonts\.(googleapis|gstatic)\.com[^>]*>\n/g, '', '구글 폰트 링크');
+swap(/<link[^>]*cdn\.jsdelivr\.net\/gh\/orioncactus\/pretendard[^>]*>\n/, '', 'Pretendard 링크');
 
 // 앱 코드를 분리해 저장소를 불러온 뒤에 실행
 const match = html.match(/<script>\n(\(\(\) => \{[\s\S]*\}\)\(\);)\n<\/script>/);
