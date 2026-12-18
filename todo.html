@@ -277,6 +277,7 @@
   .title { display: block; }
   .memo { display: block; margin-top: 2px; font-size: 14px; line-height: 1.5; color: var(--ink-muted); white-space: pre-wrap; }
   button.text .memo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 목록에서는 한 줄 미리보기 */
+  div.text .memo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; } /* 달력 기록에서는 3줄까지 */
   li.done .title { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--ink-muted); }
   /* 지난날에서 넘어온 할 일 표시 */
   .from {
