@@ -2,8 +2,8 @@
 // 다음에 열 때 반영한다. 할 일 데이터는 localStorage에 있어 여기서 다루지 않는다.
 const CACHE = 'todaydo-v1';
 const SHELL = ['/', '/install.js', '/manifest.webmanifest', '/icons/icon-192.png'];
-const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Bowlby+One&family=Inter:wght@500;700&display=swap';
-const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Bowlby+One&display=swap';
+const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net']; // jsDelivr: Pretendard
 
 // 첫 방문에는 글꼴이 이 파일보다 먼저 받아지므로 따로 저장한다. 실패해도 설치는 계속한다.
 async function cacheFonts(cache) {
